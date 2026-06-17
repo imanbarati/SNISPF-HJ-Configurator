@@ -107,6 +107,7 @@ pre{font-size:10px;padding:0.75rem}
   <div class="tab active" onclick="switchTab('network')"><i class="ti ti-network"></i> شبکه</div>
   <div class="tab" onclick="switchTab('pool')"><i class="ti ti-database"></i> استخر اتصال</div>
   <div class="tab" onclick="switchTab('discovery')"><i class="ti ti-radar"></i> کشف خودکار IP</div>
+  <div class="tab" onclick="switchTab('recycle')"><i class="ti ti-recycle"></i> بازیافت IP</div>
   <div class="tab" onclick="switchTab('bypass')"><i class="ti ti-shield-lock"></i> روش بایپس</div>
   <div class="tab" onclick="switchTab('advanced')"><i class="ti ti-adjustments"></i> پیشرفته</div>
 </div>
@@ -292,6 +293,50 @@ pre{font-size:10px;padding:0.75rem}
   </div>
 </div>
 
+<!-- RECYCLE -->
+<div id="panel-recycle" class="panel">
+  <div class="body single">
+    <div class="section">
+      <div class="sec-head"><i class="ti ti-recycle"></i> بازیافت IP‌های Evict شده (Quarantine)</div>
+      <div class="sec-body">
+        <div class="info"><i class="ti ti-info-circle"></i> IP‌های Evict شده وارد قرنطینه می‌شوند و به‌صورت دوره‌ای دوباره تست می‌شوند؛ در صورت سلامت، با سابقه‌ای تازه به استخر برمی‌گردند.</div>
+        <div class="toggle-row" style="margin-top:0.75rem">
+          <label style="font-size:12px;color:var(--txt)">فعال کردن بازیافت (RECYCLE_ENABLED)</label>
+          <label class="toggle"><input type="checkbox" id="recycle_enabled" checked onchange="toggleRecycle()"><span class="slider-t"></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="body" id="recycle-fields">
+    <div class="section">
+      <div class="sec-head"><i class="ti ti-settings"></i> پارامترهای بازیافت</div>
+      <div class="sec-body">
+        <div class="inline2">
+          <div class="row"><label>فاصله هر دور بازیافت (RECYCLE_EVERY)</label><input type="number" id="recycle_every" value="6" min="1" max="100"></div>
+          <div class="row"><label>تعداد IP هر دسته (RECYCLE_BATCH)</label><input type="number" id="recycle_batch" value="2" min="1" max="50"></div>
+        </div>
+        <div class="inline2">
+          <div class="row"><label>حداقل زمان قرنطینه — ثانیه (RECYCLE_MIN_COOLDOWN)</label><input type="number" id="recycle_min_cooldown" value="180" min="0" max="86400"></div>
+          <div class="row"><label>حداکثر ظرفیت قرنطینه (RECYCLE_MAX_QUARANTINE)</label><input type="number" id="recycle_max_quarantine" value="100" min="1" max="1000"></div>
+        </div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="sec-head"><i class="ti ti-filter"></i> محدوده قرنطینه</div>
+      <div class="sec-body">
+        <div class="row">
+          <label>QUARANTINE_SCOPE</label>
+          <select id="quarantine_scope">
+            <option value="both" selected>هر دو (static + dynamic)</option>
+            <option value="static">فقط Static (از CONNECT_IPS)</option>
+            <option value="dynamic">فقط Dynamic (از Discovery)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- BYPASS -->
 <div id="panel-bypass" class="panel">
   <div class="body single">
@@ -466,6 +511,7 @@ function selMethod(m){
 }
 function toggleSingle(){document.getElementById('single_fields').style.display=document.getElementById('single_mode').checked?'block':'none';}
 function toggleDiscovery(){document.getElementById('discovery-fields').style.display=document.getElementById('dynamic_ip_discovery').checked?'grid':'none';}
+function toggleRecycle(){document.getElementById('recycle-fields').style.display=document.getElementById('recycle_enabled').checked?'grid':'none';}
 function sh(s,c){return '<span class="'+c+'">'+s+'</span>';}
 function generate(){
   const single=document.getElementById('single_mode').checked;
@@ -494,6 +540,17 @@ function generate(){
     obj.MAX_DRAINING=parseInt(document.getElementById('max_draining').value);
     obj.EVICT_EVERY=parseInt(document.getElementById('evict_every').value);
     obj.EVICT_COUNT=parseInt(document.getElementById('evict_count').value);
+    if(document.getElementById('add_comments').checked)
+      obj['_comment_recycle']='Recycling — periodically re-tests evicted IPs in quarantine and restores the healthy ones.';
+    const rec=document.getElementById('recycle_enabled').checked;
+    obj.RECYCLE_ENABLED=rec;
+    if(rec){
+      obj.RECYCLE_EVERY=parseInt(document.getElementById('recycle_every').value)||6;
+      obj.RECYCLE_BATCH=parseInt(document.getElementById('recycle_batch').value)||2;
+      obj.RECYCLE_MIN_COOLDOWN=parseInt(document.getElementById('recycle_min_cooldown').value)||180;
+      obj.RECYCLE_MAX_QUARANTINE=parseInt(document.getElementById('recycle_max_quarantine').value)||100;
+    }
+    obj.QUARANTINE_SCOPE=document.getElementById('quarantine_scope').value;
     const disc=document.getElementById('dynamic_ip_discovery').checked;
 
     if(document.getElementById('add_comments').checked)
